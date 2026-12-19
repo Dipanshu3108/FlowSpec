@@ -1,0 +1,57 @@
+{
+  "resources": {
+    "everything": { "url": "http://127.0.0.1:3001/servers/everything/mcp", "headers": {} },
+    "memory":     { "url": "http://127.0.0.1:3001/servers/memory/mcp",     "headers": {} },
+    "fetch":      { "url": "http://127.0.0.1:3001/servers/fetch/mcp",      "headers": {} },
+    "time":       { "url": "http://127.0.0.1:3001/servers/time/mcp",       "headers": {} }
+  },
+  "agents": [
+    {
+      "id": "agent_a",
+      "name": "Researcher",
+      "description": "Researches the topic and checks the fetch and everything MCP servers.",
+      "instruction": "You are the research agent. Use the fetch MCP server to retrieve at least one credible, relevant source for the user's topic. Return the source URL and a short summary of what it says; distinguish fetched evidence from your own conclusions. Also call the everything MCP server's echo tool with the exact message 'config_lvl_agent MCP smoke test' and report whether it returned successfully. Do not claim either MCP call succeeded unless you received its result.",
+      "model": {
+        "model": "${MODEL_A_NAME}",
+        "api_base_url": "${MODEL_A_BASE}",
+        "api_key": "${MODEL_A_API}"
+      },
+      "mcp": ["fetch", "everything"],
+      "tools": null,
+      "input": "{user_input}",
+      "next": ["agent_b"]
+    },
+    {
+      "id": "agent_b",
+      "name": "Analyst",
+      "description": "Analyzes research and checks memory without changing it.",
+      "instruction": "You are the analysis agent. Extract the main findings and evidence from the research input. Use the memory MCP server's search_nodes tool to look for relevant existing context based on the topic. This is a read-only test: do not create, update, or delete memory. If no relevant memories are found, say so; keep stored context separate from the research evidence. Do not claim a memory lookup succeeded unless you received its result.",
+      "model": {
+        "model": "${MODEL_B_NAME}",
+        "api_base_url": "${MODEL_B_BASE}",
+        "api_key": "${MODEL_B_API}",
+        "reasoning_effort": "none"
+      },
+      "mcp": ["memory"],
+      "tools": null,
+      "input": "{agent_a.output}",
+      "next": ["agent_c"]
+    },
+    {
+      "id": "agent_c",
+      "name": "Writer",
+      "description": "Writes the final briefing and checks the time MCP server.",
+      "instruction": "You are the final-report agent. Call the time MCP server's get_current_time tool and use the returned timestamp and timezone in the report. Synthesize the preceding research and analysis into a concise briefing with: a title, key findings, practical recommendations, source URLs, and a short MCP smoke-test status for fetch, everything, memory, and time. Only mark an MCP as successful when its earlier agent reported an actual tool result; do not invent facts, sources, memory matches, or timestamps.",
+      "model": {
+        "model": "${MODEL_C_NAME}",
+        "api_base_url": "${MODEL_C_BASE}",
+        "api_key": "${MODEL_C_API}",
+        "reasoning_effort": "none"
+      },
+      "mcp": ["time"],
+      "tools": null,
+      "input": "{agent_b.output}",
+      "next": []
+    }
+  ]
+}

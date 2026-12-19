@@ -1,0 +1,8 @@
+.env
+__pycache__/
+.venv
+*.txt
+!requirements.txt
+descriptions
+commands.md
+RUNs/

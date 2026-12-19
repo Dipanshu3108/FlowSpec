@@ -1,0 +1,70 @@
+{
+  "resources": {
+    "everything": { "url": "http://127.0.0.1:3001/servers/everything/mcp", "headers": {} },
+    "memory":     { "url": "http://127.0.0.1:3001/servers/memory/mcp",     "headers": {} },
+    "fetch":      { "url": "http://127.0.0.1:3001/servers/fetch/mcp",      "headers": {} },
+    "time":       { "url": "http://127.0.0.1:3001/servers/time/mcp",       "headers": {} }
+  },
+  "agents": [
+    {
+      "id": "agent_a",
+      "name": "Researcher",
+      "description": "Finds sources on the user's topic.",
+      "instruction": "You are a researcher. Use fetch to gather sources...",
+      "model": {
+        "model": "model-a",
+        "api_base_url": "http://localhost:4000/v1",
+        "api_key": "${AGENT_A_API_KEY}"
+      },
+      "mcp": ["fetch"],
+      "tools": null,
+      "input": "{user_input}",
+      "next": ["agent_b"]
+    },
+    {
+      "id": "agent_b",
+      "name": "Analyst",
+      "description": "Extracts key findings.",
+      "instruction": "Extract key findings from the research...",
+      "model": {
+        "model": "model-b",
+        "api_base_url": "http://localhost:4000/v1",
+        "api_key": "${AGENT_B_API_KEY}"
+      },
+      "mcp": ["memory"],
+      "tools": null,
+      "input": "{agent_a.output}",
+      "next": ["agent_c", "agent_d"]
+    },
+    {
+      "id": "agent_c",
+      "name": "Writer",
+      "description": "Writes the final report.",
+      "instruction": "Write the final report...",
+      "model": {
+        "model": "model-c",
+        "api_base_url": "http://localhost:4000/v1",
+        "api_key": "${AGENT_C_API_KEY}"
+      },
+      "mcp": ["time"],
+      "tools": null,
+      "input": "{agent_b.output}\n\nReviewer critique:\n{agent_d.output}",
+      "next": []
+    },
+    {
+      "id": "agent_d",
+      "name": "Reviewer",
+      "description": "Critiques the findings.",
+      "instruction": "Critique the findings...",
+      "model": {
+        "model": "model-d",
+        "api_base_url": "http://localhost:4000/v1",
+        "api_key": "${AGENT_D_API_KEY}"
+      },
+      "mcp": ["everything"],
+      "tools": null,
+      "input": "{agent_b.output}",
+      "next": ["agent_c"]
+    }
+  ]
+}

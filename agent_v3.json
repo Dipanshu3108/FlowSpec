@@ -1,0 +1,104 @@
+{
+  "resources": {
+    "fetch":  { "url": "http://127.0.0.1:3001/servers/fetch/mcp",  "headers": {} },
+    "memory": { "url": "http://127.0.0.1:3001/servers/memory/mcp", "headers": {} },
+    "time":   { "url": "http://127.0.0.1:3001/servers/time/mcp",   "headers": {} }
+  },
+  "defaults": {
+    "model": {
+      "model": "${MODEL_A_NAME}",
+      "api_base_url": "${MODEL_A_BASE}",
+      "api_key": "${MODEL_A_API}",
+      "reasoning_effort": "none"
+    }
+  },
+  "flow": {
+    "entry": "researcher",
+    "output": "editor",
+    "max_steps": 25
+  },
+  "agents": [
+    {
+      "id": "researcher",
+      "name": "Researcher",
+      "description": "Fetches sources on the user's topic.",
+      "instruction": "You are the researcher. Use the fetch tool to retrieve up to 3 credible sources for the user's topic. Return each URL with a short summary, and separate fetched evidence from your own conclusions.",
+      "mcp": ["fetch"],
+      "input": "{user_input}"
+    },
+    {
+      "id": "policy_analyst",
+      "name": "Policy Analyst",
+      "description": "Analyses city policy options. Can call a fact-checker sub-agent.",
+      "instruction": "You are the policy analyst. Identify practical city-level strategies in the research. Before you finish, call the fact_checker tool on at most 3 key claims, one call each, and do not retry a claim. If a check fails, mark that claim UNVERIFIED and move on. Check memory for prior context with the memory tools, but do not change memory.",
+      "model": {
+        "model": "${MODEL_B_NAME}",
+        "api_base_url": "${MODEL_B_BASE}",
+        "api_key": "${MODEL_B_API}",
+        "reasoning_effort": "none"
+      },
+      "mcp": ["memory"],
+      "input": "{researcher.output}",
+      "sub_agents": [
+        {
+          "id": "fact_checker",
+          "name": "Fact Checker",
+          "description": "Checks one claim against a source. Called by the Policy Analyst.",
+          "instruction": "You check one claim. Fetch the source named in the request, at most 2 fetch attempts. If you cannot fetch it, answer UNVERIFIED; never answer from memory. Otherwise answer SUPPORTED, PARTLY SUPPORTED or NOT SUPPORTED, with one sentence of evidence.",
+          "mcp": ["fetch"]
+        }
+      ]
+    },
+    {
+      "id": "climate_analyst",
+      "name": "Climate Analyst",
+      "description": "Explains the heat and canopy science from the research.",
+      "instruction": "You are the climate analyst. Explain how tree canopy changes surface and air temperature. Separate well-supported findings from uncertainties.",
+      "input": "{researcher.output}"
+    },
+    {
+      "id": "writer",
+      "name": "Writer",
+      "description": "Drafts the briefing from both analyses. Revises when the reviewer asks.",
+      "instruction": "You are the writer. Draft a concise briefing with a title, key findings, recommended pilots and source URLs. If reviewer feedback is present, address every point in it.",
+      "input": "Policy analysis:\n{policy_analyst.output}\n\nClimate analysis:\n{climate_analyst.output}\n\nReviewer feedback from the previous pass (empty on the first pass):\n{reviewer.output}"
+    },
+    {
+      "id": "reviewer",
+      "name": "Reviewer",
+      "description": "Checks the draft. Routes it back to the writer or forward to the editor.",
+      "instruction": "You are the reviewer. Check the draft for unsupported claims, missing uncertainties and missing sources. List concrete fixes. Your reply must always end with one final line, with nothing after it, that is exactly ROUTE: approve or ROUTE: revise. Include that line even when the draft has many issues.",
+      "model": {
+        "model": "${MODEL_B_NAME}",
+        "api_base_url": "${MODEL_B_BASE}",
+        "api_key": "${MODEL_B_API}",
+        "reasoning_effort": "none"
+      },
+      "routes": ["approve", "revise"],
+      "input": "{writer.output}"
+    },
+    {
+      "id": "editor",
+      "name": "Editor",
+      "description": "Polishes the approved draft and stamps the time.",
+      "instruction": "You are the editor. Polish the approved draft for clarity. Call the time tool and add the returned timestamp and timezone under the title.",
+      "model": {
+        "model": "${MODEL_C_NAME}",
+        "api_base_url": "${MODEL_C_BASE}",
+        "api_key": "${MODEL_C_API}",
+        "reasoning_effort": "none"
+      },
+      "mcp": ["time"],
+      "input": "{writer.output}"
+    }
+  ],
+  "edges": [
+    { "from": "researcher",     "to": "policy_analyst" },
+    { "from": "researcher",     "to": "climate_analyst" },
+    { "from": "policy_analyst", "to": "writer" },
+    { "from": "climate_analyst","to": "writer" },
+    { "from": "writer",         "to": "reviewer" },
+    { "from": "reviewer",       "to": "editor",  "when": "approve" },
+    { "from": "reviewer",       "to": "writer",  "when": "revise", "max_visits": 3, "on_limit": "editor" }
+  ]
+}
