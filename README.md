@@ -4,23 +4,56 @@ Describe a multi-agent workflow in a JSON file and run it as a [LangGraph](https
 
 ## Setup
 
-Python 3.12.
+Python 3.12 is required. Run the commands from the repository root.
 
-```bash
+### Linux / macOS
+
+```sh
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env      # then fill in your model endpoints and keys
+cp .env.example .env
 ```
+
+### Windows PowerShell
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+### Windows Command Prompt (`cmd.exe`)
+
+```bat
+py -3.12 -m venv .venv
+.venv\Scripts\activate.bat
+python -m pip install -r requirements.txt
+copy .env.example .env
+```
+
+After creating `.env`, fill in your model endpoints and keys.
 
 `.env` defines model slots `MODEL_A`, `MODEL_B`, `MODEL_C`. Each needs `_NAME`, `_BASE` and `_API` and must be an OpenAI-compatible chat endpoint. Configs reference them as `${MODEL_A_NAME}` and so on. For Azure OpenAI, the base URL must end in `/openai/v1/`.
 
 ## Usage
 
-```bash
-.venv/bin/python master.py        # runs the flow, writes a transcript to agent_run_v3.txt
-.venv/bin/python model_test.py    # checks each model endpoint answers (real API calls)
+### Linux / macOS
+
+```sh
+.venv/bin/python master.py
+.venv/bin/python model_test.py
 ```
+
+### Windows PowerShell or Command Prompt
+
+```powershell
+.venv\Scripts\python.exe master.py
+.venv\Scripts\python.exe model_test.py
+```
+
+`master.py` runs the flow and writes a transcript to `agent_run_v3.txt`. `model_test.py` checks that each configured model endpoint answers using real API calls.
 
 Edit `master.py` to pick the config and the user input. It calls `libs.run(config_path, user_input, output_path)`.
 
@@ -28,17 +61,45 @@ Edit `master.py` to pick the config and the user input. It calls `libs.run(confi
 
 Configs with `mcp` entries (`agent_v1.json`, `agent_v3.json`) need the servers running:
 
-```bash
+```text
+Linux / macOS
 uvx mcp-proxy --port 3001 --named-server-config ./servers.json
+
+Windows PowerShell or Command Prompt
+uvx mcp-proxy --port 3001 --named-server-config .\servers.json
 ```
 
 ### Flow Studio (web UI)
 
 A drag-and-drop builder and runner. See [UI/README.md](UI/README.md).
 
-```bash
-UI/start.sh     # serves http://127.0.0.1:8000 (needs Node/npm for the first build)
+#### Linux / macOS
+
+```sh
+UI/start.sh
 ```
+
+#### Windows PowerShell
+
+```powershell
+Set-Location UI\web
+npm install
+npm run build
+Set-Location ..\..
+.\.venv\Scripts\python.exe -m uvicorn UI.server.app:app --port 8000
+```
+
+#### Windows Command Prompt (`cmd.exe`)
+
+```bat
+cd UI\web
+npm install
+npm run build
+cd ..\..
+.venv\Scripts\python.exe -m uvicorn UI.server.app:app --port 8000
+```
+
+Open http://127.0.0.1:8000. Node.js/npm is required for the first frontend build.
 
 ## Project layout
 
