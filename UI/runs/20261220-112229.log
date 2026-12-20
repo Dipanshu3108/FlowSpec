@@ -1,0 +1,298 @@
+
+Active agent: Knowledge Graph Builder (iteration 1)
+
+Active agent: Video Summarizer (iteration 1)
+  [graph_builder] load skill: knowledge-graph
+  [video_summarizer] load skill: summarize
+  [video_summarizer] -> key_points_extractor: https://www.youtube.com/watch?v=otF2zoef_b4
+  [key_points_extractor] load skill: key-points
+  [video_summarizer] <- key_points_extractor: **Key points:**
+- Keeping PRs small remains best practice, even when AI generates the code; first determine whether an oversized PR can be split or reduced while achieving the same result.
+- Automated, one-shot AI reviews that comment on individual PR sections are a useful first step, but they are often insufficient on their own.
+- Interactive review adds depth: ask a coding agent for a one-sentence summary of each file, then ask follow-up questions about implementation details, architecture, and anything unclear.
+- Review the tests alongside the code, and consider generating a `testing.md` document summarizing how to run the tests, what each suite verifies, and how to test the changes manually.
+- Review large PRs from multiple angles: the `repo-walkthrough` skill can turn code, a diff, a PR, or a repository into an interactive visualizer and video, while audio summaries provide another review format.
+- Visual QA can be partly automated by recording a website at different screen sizes and having AI critics inspect screenshots and videos, report problems, and sometimes fix issues such as overlapping elements.
+- Automated visual QA does not eliminate manual testing; reviewers still need to click through the product and verify that everything works.
+- The best testing strategy depends on the project and PR: browser-based end-to-end tests suit UI-heavy applications, `tmux` can support CLI end-to-end testing, and data-intensive applications need tests covering different data types and volumes.
+
+**Facts and figures:**
+- The opening example is a **200,000-line PR**, with alternatives of **10 PRs containing 20,000 lines each** or reducing the change to **50,000 lines**.
+- Tools and artifacts mentioned include **Gemini** for automated PR comments, **Antigravity** as an example coding agent, **`repo-walkthrough`**, **`testing.md`**, and **`tmux`**.
+- The speaker’s visual-QA system uses **“Gemini 4 Hydrogen” (?)** to record screens and evaluate screenshots and videos.
+
+**Action items:**
+- Before reviewing a large PR, check whether it should be split into smaller PRs or reduced in scope.
+- Add interactive, agent-assisted questioning on top of any automated PR-review system.
+- Create a testing summary such as `testing.md`, then inspect individual tests or ask the coding agent about them when necessary.
+- Choose the review formats that work best for you—file summaries, diagrams, videos, or audio—and use them to examine the PR from different angles.
+- Match the test approach to the application, maintain reliable tests, and continue performing manual QA even when visual checks are automated.
+
+===== graph_builder =====
+```json
+{
+  "entities": [
+    {"name": "TechNova Solutions", "type": "IT Company", "aliases": ["TechNova"]},
+    {"name": "DataNova Analytics", "type": "Data Analytics Organization", "aliases": ["DataNova"]},
+    {"name": "CloudSphere Inc.", "type": "Cloud Computing Company", "aliases": ["CloudSphere"]},
+    {"name": "FinEdge Bank", "type": "Banking Organization", "aliases": []},
+    {"name": "RetailCorp", "type": "Retail Company", "aliases": []},
+    {"name": "Rahul Sharma", "type": "Person", "aliases": []},
+    {"name": "Priya Mehta", "type": "Person", "aliases": []},
+    {"name": "Arjun Verma", "type": "Person", "aliases": []},
+    {"name": "Sneha Kapoor", "type": "Person", "aliases": []},
+    {"name": "Michael Chen", "type": "Person", "aliases": []},
+    {"name": "NovaAI", "type": "AI Platform", "aliases": []},
+    {"name": "InsightPro", "type": "Business Intelligence Platform", "aliases": []},
+    {"name": "CloudSync", "type": "Cloud Storage Platform", "aliases": []},
+    {"name": "Python", "type": "Programming Language", "aliases": []},
+    {"name": "TensorFlow", "type": "Technology", "aliases": []},
+    {"name": "Kubernetes", "type": "Technology", "aliases": []},
+    {"name": "Apache Spark", "type": "Technology", "aliases": []},
+    {"name": "PostgreSQL", "type": "Database", "aliases": []},
+    {"name": "AWS", "type": "Cloud Platform", "aliases": ["Amazon Web Services"]},
+    {"name": "Bangalore", "type": "City", "aliases": []},
+    {"name": "Hyderabad", "type": "City", "aliases": []},
+    {"name": "San Francisco", "type": "City", "aliases": []}
+  ],
+  "relations": [
+    {
+      "source": "Rahul Sharma",
+      "relation": "founded",
+      "target": "TechNova Solutions",
+      "evidence": "TechNova Solutions was founded in 2015 by Rahul Sharma."
+    },
+    {
+      "source": "Rahul Sharma",
+      "relation": "serves as CEO of",
+      "target": "TechNova Solutions",
+      "evidence": "Rahul Sharma currently serves as CEO of TechNova Solutions."
+    },
+    {
+      "source": "TechNova Solutions",
+      "relation": "has headquarters in",
+      "target": "Bangalore",
+      "evidence": "TechNova Solutions is an IT company headquartered in Bangalore, India."
+    },
+    {
+      "source": "TechNova Solutions",
+      "relation": "owns",
+      "target": "DataNova Analytics",
+      "evidence": "The company owns DataNova Analytics."
+    },
+    {
+      "source": "DataNova Analytics",
+      "relation": "has headquarters in",
+      "target": "Hyderabad",
+      "evidence": "DataNova Analytics is headquartered in Hyderabad."
+    },
+    {
+      "source": "Priya Mehta",
+      "relation": "leads",
+      "target": "DataNova Analytics",
+      "evidence": "DataNova Analytics is led by Priya Mehta."
+    },
+    {
+      "source": "TechNova Solutions",
+      "relation": "develops",
+      "target": "NovaAI",
+      "evidence": "TechNova Solutions develops an AI platform called NovaAI."
+    },
+    {
+      "source": "NovaAI",
+      "relation": "uses",
+      "target": "Python",
+      "evidence": "NovaAI uses Python, TensorFlow, and Kubernetes."
+    },
+    {
+      "source": "NovaAI",
+      "relation": "uses",
+      "target": "TensorFlow",
+      "evidence": "NovaAI uses Python, TensorFlow, and Kubernetes."
+    },
+    {
+      "source": "NovaAI",
+      "relation": "uses",
+      "target": "Kubernetes",
+      "evidence": "NovaAI uses Python, TensorFlow, and Kubernetes."
+    },
+    {
+      "source": "Arjun Verma",
+      "relation": "leads development of",
+      "target": "NovaAI",
+      "evidence": "Arjun Verma, a senior software engineer at TechNova Solutions, leads the NovaAI development project."
+    },
+    {
+      "source": "DataNova Analytics",
+      "relation": "develops",
+      "target": "InsightPro",
+      "evidence": "DataNova Analytics develops InsightPro."
+    },
+    {
+      "source": "InsightPro",
+      "relation": "uses",
+      "target": "Python",
+      "evidence": "InsightPro is a business intelligence platform using Python, Apache Spark, and PostgreSQL."
+    },
+    {
+      "source": "InsightPro",
+      "relation": "uses",
+      "target": "Apache Spark",
+      "evidence": "InsightPro is a business intelligence platform using Python, Apache Spark, and PostgreSQL."
+    },
+    {
+      "source": "InsightPro",
+      "relation": "uses",
+      "target": "PostgreSQL",
+      "evidence": "InsightPro is a business intelligence platform using Python, Apache Spark, and PostgreSQL."
+    },
+    {
+      "source": "Sneha Kapoor",
+      "relation": "leads project for",
+      "target": "InsightPro",
+      "evidence": "Sneha Kapoor serves as the InsightPro project lead."
+    },
+    {
+      "source": "Priya Mehta",
+      "relation": "manages",
+      "target": "Sneha Kapoor",
+      "evidence": "Priya Mehta manages Sneha Kapoor and oversees the organization's data science operations."
+    },
+    {
+      "source": "CloudSphere Inc.",
+      "relation": "has headquarters in",
+      "target": "San Francisco",
+      "evidence": "CloudSphere Inc. is a cloud computing company headquartered in San Francisco."
+    },
+    {
+      "source": "Michael Chen",
+      "relation": "leads",
+      "target": "CloudSphere Inc.",
+      "evidence": "CloudSphere Inc. is led by Michael Chen."
+    },
+    {
+      "source": "CloudSphere Inc.",
+      "relation": "develops",
+      "target": "CloudSync",
+      "evidence": "CloudSphere develops CloudSync."
+    },
+    {
+      "source": "CloudSync",
+      "relation": "uses",
+      "target": "AWS",
+      "evidence": "CloudSync is a cloud storage platform built using AWS and Kubernetes."
+    },
+    {
+      "source": "CloudSync",
+      "relation": "uses",
+      "target": "Kubernetes",
+      "evidence": "CloudSync is a cloud storage platform built using AWS and Kubernetes."
+    },
+    {
+      "source": "TechNova Solutions",
+      "relation": "purchases",
+      "target": "CloudSync",
+      "evidence": "CloudSync is purchased by TechNova Solutions."
+    },
+    {
+      "source": "TechNova Solutions",
+      "relation": "provides NovaAI to",
+      "target": "FinEdge Bank",
+      "evidence": "TechNova Solutions provides NovaAI to FinEdge Bank, a banking organization headquartered in Delhi."
+    },
+    {
+      "source": "RetailCorp",
+      "relation": "uses",
+      "target": "NovaAI",
+      "evidence": "RetailCorp, a retail company based in Mumbai, uses both NovaAI and InsightPro."
+    },
+    {
+      "source": "RetailCorp",
+      "relation": "uses",
+      "target": "InsightPro",
+      "evidence": "RetailCorp, a retail company based in Mumbai, uses both NovaAI and InsightPro."
+    },
+    {
+      "source": "Rahul Sharma",
+      "relation": "maintains strategic business partnership with",
+      "target": "Michael Chen",
+      "evidence": "Rahul Sharma and Michael Chen maintain a strategic business partnership."
+    },
+    {
+      "source": "TechNova Solutions",
+      "relation": "announced cloud infrastructure partnership with",
+      "target": "CloudSphere Inc.",
+      "evidence": "TechNova Solutions collaborates with CloudSphere Inc., and their organizations announced a cloud infrastructure partnership in February 2024."
+    },
+    {
+      "source": "NovaAI",
+      "relation": "was launched in",
+      "target": "Bangalore",
+      "evidence": "NovaAI was officially launched in Bangalore in June 2023."
+    },
+    {
+      "source": "Rahul Sharma",
+      "relation": "announced",
+      "target": "NovaAI",
+      "evidence": "Rahul Sharma announced NovaAI at its official launch."
+    }
+  ]
+}
+```
+
+```mermaid
+graph LR
+    TS["TechNova Solutions"]
+    DA["DataNova Analytics"]
+    CS["CloudSphere Inc."]
+    FB["FinEdge Bank"]
+    RC["RetailCorp"]
+    RS["Rahul Sharma"]
+    PM["Priya Mehta"]
+    AV["Arjun Verma"]
+    SK["Sneha Kapoor"]
+    MC["Michael Chen"]
+    NA["NovaAI"]
+    IP["InsightPro"]
+    CSYNC["CloudSync"]
+    PY["Python"]
+    TF["TensorFlow"]
+    K8S["Kubernetes"]
+    SPARK["Apache Spark"]
+    PG["PostgreSQL"]
+    AWS["AWS"]
+    BLR["Bangalore"]
+    HYD["Hyderabad"]
+    SF["San Francisco"]
+
+    RS -->|founded| TS
+    RS -->|serves as CEO of| TS
+    TS -->|has headquarters in| BLR
+    TS -->|owns| DA
+    DA -->|has headquarters in| HYD
+    PM -->|leads| DA
+    TS -->|develops| NA
+    NA -->|uses| PY
+    NA -->|uses| TF
+    NA -->|uses| K8S
+    AV -->|leads development of| NA
+    DA -->|develops| IP
+    IP -->|uses| PY
+    IP -->|uses| SPARK
+    IP -->|uses| PG
+    SK -->|leads project for| IP
+    PM -->|manages| SK
+    CS -->|has headquarters in| SF
+    MC -->|leads| CS
+    CS -->|develops| CSYNC
+    CSYNC -->|uses| AWS
+    CSYNC -->|uses| K8S
+    TS -->|purchases| CSYNC
+    TS -->|provides NovaAI to| FB
+    RC -->|uses| NA
+    RC -->|uses| IP
+    RS -->|maintains strategic business partnership with| MC
+    TS -->|announced cloud infrastructure partnership with| CS
+    NA -->|was launched in| BLR
+    RS -->|announced| NA
+```
