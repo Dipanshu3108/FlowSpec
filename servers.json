@@ -19,8 +19,10 @@
     "time": {
       "command": "uvx",
       "args": ["mcp-server-time"]
+    },
+    "youtube-transcript": {
+      "command": ".\\.venv\\Scripts\\python.exe",
+      "args": [".\\LocalMCPs\\yt_transcript\\server.py"]
     }
   }
 }
-
-

@@ -120,6 +120,7 @@ export function toConfig(nodes, edges, settings, flowName) {
     const mcp = mcpOf(n.id)
     if (mcp.length) out.mcp = mcp
     if (d.extra?.tools) out.tools = d.extra.tools
+    if (d.extra?.skills) out.skills = d.extra.skills
     return out
   }
 
@@ -201,7 +202,7 @@ export function fromConfig(cfg) {
     instruction: a.instruction || '',
     input: kind === 'agent' ? a.input ?? '{user_input}' : undefined,
     model: cfgToModel(a.model),
-    extra: a.tools ? { tools: a.tools } : {},
+    extra: { ...(a.tools && { tools: a.tools }), ...(a.skills && { skills: a.skills }) },
   })
 
   // layout: columns by longest forward path, rows stacked

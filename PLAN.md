@@ -1,6 +1,6 @@
 # PLAN: agent_v3 — arbitrary agent graphs
 
-Status: implemented. `libs/` is updated and `tests/test_v3.py` passes (18 tests, no network). Example config: [agent_v3.json](agent_v3.json).
+Status: implemented. `libs/` is updated and `tests/test_v3.py` passes (18 tests, no network). Example config: [agent_v3.json](SampleFlows/agent_v3.json).
 
 ## 1. Problem
 
@@ -19,7 +19,7 @@ The target (see the second diagram the user supplied) needs:
 - sub-agents, which a master agent calls as tools and which are not graph nodes,
 - per-agent MCP servers, as today.
 
-Evidence the current code cannot do it: `agent_v2.json` already has a fan-out (`agent_b.next = [agent_c, agent_d]`). Loading it fails with `agent_b: linear flow allows at most 1 'next'`. `agent_v1.json` still loads and runs in order `agent_a → agent_b → agent_c`.
+Evidence the current code cannot do it: `SampleFlows/agent_v2.json` already has a fan-out (`agent_b.next = [agent_c, agent_d]`). Loading it fails with `agent_b: linear flow allows at most 1 'next'`. `SampleFlows/agent_v1.json` still loads and runs in order `agent_a → agent_b → agent_c`.
 
 ## 2. Non-goals
 
@@ -51,7 +51,7 @@ A back-edge (loop) into a node does not count toward its merge. It re-activates 
 
 Forward and back edges are classified by a DFS from `flow.entry`.
 
-## 4. Config schema v3 (see agent_v3.json)
+## 4. Config schema v3 (see SampleFlows/agent_v3.json)
 
 Top level:
 
@@ -111,16 +111,16 @@ Hard errors. Each one names the agent or edge involved.
 | `libs/graph.py` | `build_graph` for arbitrary edges, routing, visit caps, join, sub-agent tools. |
 | `libs/flow.py` | `run()` output selection, history, transcript. `render_mermaid`. |
 | `libs/__init__.py` | No change. |
-| `master.py` | Done: `CONFIG_PATH` points at `agent_v3.json`. v1 still runs by pointing it back at `agent_v1.json`. |
+| `master.py` | Done: `CONFIG_PATH` points at `SampleFlows/agent_v1.json` by default. Point it at `SampleFlows/agent_v3.json` to run v3. |
 | `model_test.py` | Iterate all agents (and sub-agents) from the config instead of the hard-coded `AGENT_IDS`. |
-| `agent_v3.json` | Done (example). |
+| `SampleFlows/agent_v3.json` | Done (example). |
 | `tests/test_v3.py` | New. See §9. |
 | `PLAN.md` | This file. |
 
 ## 8. Compatibility
 
-- v1 (`agent_v1.json`): must load and produce the same run order as today. Covered by a test.
-- v2 (`agent_v2.json`): fixed. Reviewer (`agent_d`) now feeds Writer (`agent_c`), so Writer is the only output. This matches the skip-edge shape in the second diagram. Its `AGENT_*_API_KEY` variables are still not in `.env`.
+- v1 (`SampleFlows/agent_v1.json`): must load and produce the same run order as today. Covered by a test.
+- v2 (`SampleFlows/agent_v2.json`): fixed. Reviewer (`agent_d`) now feeds Writer (`agent_c`), so Writer is the only output. This matches the skip-edge shape in the second diagram. Its `AGENT_*_API_KEY` variables are still not in `.env`.
 - The `.env` names (`MODEL_A_*`, `MODEL_B_*`, `MODEL_C_*`) are reused. No new env vars.
 - `${VAR}` substitution and the `.env` gitignore are unchanged.
 
@@ -140,7 +140,7 @@ Validator cases, no network:
 - An unreachable node is rejected. A node that cannot reach the output is rejected.
 - A reference to a non-ancestor, non-loop agent is rejected.
 - Duplicate sub-agent id is rejected.
-- `agent_v3.json` loads.
+- `SampleFlows/agent_v3.json` loads.
 
 Runtime cases, with a fake chat model (`langchain_core` fake model), no network:
 
@@ -150,7 +150,7 @@ Runtime cases, with a fake chat model (`langchain_core` fake model), no network:
 - `max_steps` exhaustion gives a clean error.
 - A sub-agent tool call returns text to the master.
 
-Manual smoke (the user runs it, because it needs the MCP proxy on :3001 and the model endpoints): `uvx mcp-proxy --port 3001 --named-server-config ./servers.json`, then run `master.py` against `agent_v3.json`.
+Manual smoke (the user runs it, because it needs the MCP proxy on :3001 and the model endpoints): `uvx mcp-proxy --port 3001 --named-server-config ./servers.json`, then run `master.py` against `SampleFlows/agent_v3.json`.
 
 ## 10. Order of work
 
@@ -179,7 +179,7 @@ Manual smoke (the user runs it, because it needs the MCP proxy on :3001 and the 
 - Text routing can fail when a model forgets the `ROUTE:` line. Failing loud makes this visible instead of silent.
 - LangGraph join behaviour was checked in the spike (step 1 of §10). A join waits for all predecessors, and a conditional branch that is not taken silently skips the join node. The validator blocks that case.
 - Sub-agent errors surface to the master as tool errors. The master may retry or ignore them, so a sub-agent failure might not stop the run. The transcript must show it.
-- Secrets: keys stay in `.env` and are referenced as `${VAR}`. `agent_v3.json` contains no literal keys.
+- Secrets: keys stay in `.env` and are referenced as `${VAR}`. `SampleFlows/agent_v3.json` contains no literal keys.
 
 ## Addendum: several entry and output agents
 

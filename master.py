@@ -7,7 +7,7 @@ from libs import run
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-CONFIG_PATH = PROJECT_ROOT / "agent_v1.json"
+CONFIG_PATH = PROJECT_ROOT / "SampleFlows" / "agent_v1.json"
 OUTPUT_PATH = PROJECT_ROOT / "RUNs/agent_run_001_v1.txt"
 USER_INPUT = """Create a concise, source-backed briefing about how urban tree canopy
 can reduce heat exposure in cities. Find practical strategies that a city could

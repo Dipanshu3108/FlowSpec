@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 from typing import Annotated, Callable, TypedDict
 
 from .models import AgentCfg, FlowCfg, ModelCfg, SubAgentCfg, TEMPLATE_REF
+from .skills import mcp_skills, select_skills, with_skills
 
 
 ROUTE_LINE = re.compile(r"ROUTE:\s*([A-Za-z_][\w-]*)\.?")
@@ -73,16 +74,19 @@ def _sub_agent_tool(
     master_id: str,
     cfg: FlowCfg,
     tools_by_server: dict[str, list],
+    skills_by_server: dict[str, dict],
     log: Callable[[str], None],
 ):
     from langchain.agents import create_agent
     from langchain_core.tools import StructuredTool
 
     model_cfg = sub.model or cfg.defaults.model
+    skills = select_skills(sub.id, sub.skills, sub.mcp, skills_by_server)
+    prompt, skill_tools = with_skills(sub.instruction, skills, sub.id, log)
     agent = create_agent(
         _llm(model_cfg),
-        tools=_select_tools(sub.mcp, sub.tools, tools_by_server),
-        system_prompt=sub.instruction,
+        tools=_select_tools(sub.mcp, sub.tools, tools_by_server) + skill_tools,
+        system_prompt=prompt,
     )
 
     async def run_sub(request: str) -> str:
@@ -103,6 +107,7 @@ def make_node(
     agent_cfg: AgentCfg,
     cfg: FlowCfg,
     tools_by_server: dict[str, list],
+    skills_by_server: dict[str, dict],
     on_agent_start: Callable[[AgentCfg, int], None] | None,
     log: Callable[[str], None],
 ):
@@ -110,11 +115,13 @@ def make_node(
 
     model_cfg = agent_cfg.model or cfg.defaults.model
     sub_tools = [
-        _sub_agent_tool(sub, agent_cfg.id, cfg, tools_by_server, log)
+        _sub_agent_tool(sub, agent_cfg.id, cfg, tools_by_server, skills_by_server, log)
         for sub in agent_cfg.sub_agents
     ]
     tools = _select_tools(agent_cfg.mcp, agent_cfg.tools, tools_by_server) + sub_tools
-    agent = create_agent(_llm(model_cfg), tools=tools, system_prompt=agent_cfg.instruction)
+    skills = select_skills(agent_cfg.id, agent_cfg.skills, agent_cfg.mcp, skills_by_server)
+    prompt, skill_tools = with_skills(agent_cfg.instruction, skills, agent_cfg.id, log)
+    agent = create_agent(_llm(model_cfg), tools=tools + skill_tools, system_prompt=prompt)
 
     outgoing = cfg.outgoing(agent_cfg.id)
     by_label = {edge.when: edge for edge in outgoing if edge.when}
@@ -167,8 +174,8 @@ def _router(agent_id: str):
     return route
 
 
-async def load_tools(cfg: FlowCfg) -> dict[str, list]:
-    """Return tools grouped by MCP resource name for resources used by agents."""
+async def load_tools(cfg: FlowCfg) -> tuple[dict[str, list], dict[str, dict]]:
+    """Return tools and skills grouped by MCP resource name for resources used by agents."""
     from langchain_mcp_adapters.client import MultiServerMCPClient
 
     used = sorted(
@@ -176,7 +183,7 @@ async def load_tools(cfg: FlowCfg) -> dict[str, list]:
         | {resource for agent in cfg.agents for sub in agent.sub_agents for resource in sub.mcp}
     )
     if not used:
-        return {}
+        return {}, {}
     client = MultiServerMCPClient({
         name: {
             "url": cfg.resources[name].url,
@@ -185,7 +192,10 @@ async def load_tools(cfg: FlowCfg) -> dict[str, list]:
         }
         for name in used
     })
-    return {name: await client.get_tools(server_name=name) for name in used}
+    tools = {name: await client.get_tools(server_name=name) for name in used}
+    owners = [owner for agent in cfg.agents for owner in (agent, *agent.sub_agents)]
+    with_skill = sorted({name for owner in owners if owner.skills for name in owner.mcp})
+    return tools, {name: await mcp_skills(client, name) for name in with_skill}
 
 
 async def build_graph(
@@ -196,14 +206,14 @@ async def build_graph(
     from langgraph.graph import END, START, StateGraph
 
     log = log or (lambda text: None)
-    tools_by_server = await load_tools(cfg)
+    tools_by_server, skills_by_server = await load_tools(cfg)
     back = cfg.back_edge_keys()
     forward_in = Counter(edge.to for edge in cfg.edges if edge.key not in back)
     routed = {agent.id for agent in cfg.agents if agent.routes}
 
     graph = StateGraph(FlowState)
     for agent in cfg.agents:
-        graph.add_node(agent.id, make_node(agent, cfg, tools_by_server, on_agent_start, log))
+        graph.add_node(agent.id, make_node(agent, cfg, tools_by_server, skills_by_server, on_agent_start, log))
 
     for entry in cfg.entry_ids():
         graph.add_edge(START, entry)

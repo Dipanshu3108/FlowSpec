@@ -30,6 +30,7 @@ class SubAgentCfg(BaseModel):
     model: Optional[ModelCfg] = None
     mcp: list[str] = Field(default_factory=list)
     tools: Optional[list[str]] = None
+    skills: list[str] = Field(default_factory=list)
 
 
 class AgentCfg(BaseModel):
@@ -40,6 +41,7 @@ class AgentCfg(BaseModel):
     model: Optional[ModelCfg] = None
     mcp: list[str] = Field(default_factory=list)
     tools: Optional[list[str]] = None
+    skills: list[str] = Field(default_factory=list)
     input: str = "{user_input}"
     routes: list[str] = Field(default_factory=list)
     sub_agents: list[SubAgentCfg] = Field(default_factory=list)

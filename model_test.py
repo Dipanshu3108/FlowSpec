@@ -10,7 +10,7 @@ from libs.models import FlowCfg
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-CONFIG_PATH = PROJECT_ROOT / "agent_v3.json"
+CONFIG_PATH = PROJECT_ROOT / "SampleFlows" / "agent_v3.json"
 TEST_PROMPT = "Reply with exactly: MODEL_OK"
 
 

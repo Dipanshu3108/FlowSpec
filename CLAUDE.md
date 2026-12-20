@@ -12,7 +12,7 @@ Run the flow in `master.py` (loads `.env`, writes a transcript to `agent_run_v3.
 
     .venv/bin/python master.py
 
-Start the MCP servers the configs point at (needed by `agent_v1.json` and `agent_v3.json`; not needed for flows with no `mcp` entries):
+Start the MCP servers the configs point at (needed by `SampleFlows/agent_v1.json` and `SampleFlows/agent_v3.json`; not needed for flows with no `mcp` entries):
 
     uvx mcp-proxy --port 3001 --named-server-config ./servers.json
 
@@ -36,6 +36,7 @@ The package is `libs/`. `master.py` is the only entry point, and it calls `libs.
 - Each agent becomes a node built with `create_agent`, using one `ChatOpenAI` model and the MCP tools it names. MCP tools come from `langchain-mcp-adapters` over streamable HTTP.
 - Unrouted agents use plain edges. A merge uses the list form of `add_edge`, which waits for all its predecessors. Routed agents use conditional edges.
 - A routed agent must end its reply with a line `ROUTE: <label>`. `parse_route` reads that line, and the node enforces `max_visits`. When the cap is reached, the node sends the flow to `on_limit` instead.
+- `skills` on an agent or sub-agent names `SKILL.md` files from `LocalSkills/<name>/` or from `skill://<name>/SKILL.md` resources on its MCP servers (`libs/skills.py`). The agent reads them through a `load_skill` tool.
 - A sub-agent is a `StructuredTool` given to its master agent. It is not a graph node, and its calls are logged into the same transcript.
 - Shared state is `FlowState` in `libs/graph.py`. The reducers are `outputs`, `trace`, `history`, `visits`, and `routes`.
 - `max_steps` is checked in each node before the agent runs. `recursion_limit` is set to `max_steps + 10`.
@@ -46,12 +47,12 @@ The package is `libs/`. `master.py` is the only entry point, and it calls `libs.
 
 ## Config files
 
-- `agent_v1.json`: a three-agent chain.
-- `agent_v2.json`: legacy format with a fan-out and a merge into the Writer.
-- `agent_v3.json`: the current format, with a fan-out, a merge, a reviewer loop capped at 3, and a sub-agent.
+- `SampleFlows/agent_v1.json`: a three-agent chain.
+- `SampleFlows/agent_v2.json`: legacy format with a fan-out and a merge into the Writer.
+- `SampleFlows/agent_v3.json`: the current format, with a fan-out, a merge, a reviewer loop capped at 3, and a sub-agent.
 - `servers.json`: MCP servers for the proxy. It is not read by the Python code.
 - `PLAN.md` explains why the v3 design is shaped this way. Read it before changing the graph rules.
 
-Keys and endpoints come from `.env`, which is git-ignored. Configs reference them as `${MODEL_A_API}`, `${MODEL_A_BASE}`, `${MODEL_A_NAME}`, and the same for `B` and `C`. `agent_v2.json` also needs `AGENT_A_API_KEY` through `AGENT_D_API_KEY`, which are not in `.env`. `libs/` does not load `.env` itself. `master.py` and `model_test.py` call `load_dotenv`, so anything that loads a config directly needs the variables set.
+Keys and endpoints come from `.env`, which is git-ignored. Configs reference them as `${MODEL_A_API}`, `${MODEL_A_BASE}`, `${MODEL_A_NAME}`, and the same for `B` and `C`. `SampleFlows/agent_v2.json` also needs `AGENT_A_API_KEY` through `AGENT_D_API_KEY`, which are not in `.env`. `libs/` does not load `.env` itself. `master.py` and `model_test.py` call `load_dotenv`, so anything that loads a config directly needs the variables set.
 
 Output files (`*.txt`) and `descriptions/` are git-ignored.

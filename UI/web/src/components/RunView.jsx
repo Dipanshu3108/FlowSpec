@@ -49,19 +49,19 @@ function Step({ step }) {
 
 const NO_TASK = /^\W*no[_ ]?task\W*$/i
 
-function Answers({ finals }) {
+function Answers({ finals, outputs, done }) {
   const shown = finals.filter((f) => !NO_TASK.test(f.text.trim()))
-  if (!shown.length) return <p className="muted">No agent had a task for this message.</p>
+  if (done && !shown.length) return <p className="muted">No agent had a task for this message.</p>
   const skipped = finals.length - shown.length
   return (
     <>
       {shown.map((f) => (
         <div key={f.id} className="answer">
-          {finals.length > 1 && <div className="answer-from">{f.name}</div>}
+          {outputs > 1 && <div className="answer-from">{f.name}</div>}
           <Markdown>{f.text}</Markdown>
         </div>
       ))}
-      {skipped > 0 && <p className="muted small">{skipped} agent{skipped > 1 ? 's' : ''} had nothing to do.</p>}
+      {done && skipped > 0 && <p className="muted small">{skipped} agent{skipped > 1 ? 's' : ''} had nothing to do.</p>}
     </>
   )
 }
@@ -83,7 +83,8 @@ function Reply({ msg }) {
         </div>
       )}
       {msg.status === 'running' && !msg.steps.length && <p className="muted">Starting…</p>}
-      {msg.finals && <Answers finals={msg.finals} />}
+      {msg.finals && <Answers finals={msg.finals} outputs={msg.outputs} done={msg.status === 'done'} />}
+      {msg.status === 'running' && msg.finals && <p className="muted small">Waiting for the other agents…</p>}
       {msg.error && <p className="note warn error-box">{msg.error}</p>}
       {msg.status === 'stopped' && <p className="muted">Stopped.</p>}
     </div>
@@ -99,6 +100,7 @@ export default function RunView({ nodes, edges, config, flowName, onBack }) {
   const scroller = useRef(null)
   const names = useMemo(() => Object.fromEntries(nodes.filter((n) => n.type !== 'mcp').map((n) => [n.data.cid, n.data.name])), [nodes])
   const entry = config.flow.entry
+  const outputIds = useMemo(() => [].concat(config.flow.output || []), [config])
 
   useEffect(() => () => ws.current?.close(), [])
   useEffect(() => { scroller.current?.scrollTo({ top: 1e9, behavior: 'smooth' }) }, [messages])
@@ -116,6 +118,11 @@ export default function RunView({ nodes, edges, config, flowName, onBack }) {
         setRun((r) => ({ ...r, agents: { ...r.agents, [e.id]: { status: 'done', count: e.iteration } } }))
         patchReply((m) => ({ ...m, steps: m.steps.map((s) => s.key === `${e.id}#${e.iteration}`
           ? { ...s, status: 'done', output: e.output, seconds: e.seconds, route: e.route, limitReached: e.limit_reached } : s) }))
+        // Show an output agent's answer as soon as it finishes; 'done' later replaces the list in config order.
+        if (outputIds.includes(e.id)) {
+          patchReply((m) => ({ ...m, outputs: outputIds.length,
+            finals: [...(m.finals || []), { id: e.id, name: names[e.id] || e.id, text: e.output }] }))
+        }
         break
       case 'sub_start':
         setRun((r) => ({ ...r, subs: { ...r.subs, [e.id]: { status: 'running', count: (r.subs[e.id]?.count || 0) + 1 } } }))
@@ -129,7 +136,7 @@ export default function RunView({ nodes, edges, config, flowName, onBack }) {
         break
       case 'done': {
         const finals = Object.entries(e.finals || { x: e.final }).map(([id, text]) => ({ id, name: names[id] || id, text }))
-        patchReply((m) => ({ ...m, status: 'done', finals })); setRunning(false); break
+        patchReply((m) => ({ ...m, status: 'done', finals, outputs: outputIds.length })); setRunning(false); break
       }
       case 'error':
         setRun((r) => ({ ...r, agents: Object.fromEntries(Object.entries(r.agents).map(([k, v]) => [k, v.status === 'running' ? { ...v, status: 'failed' } : v])) }))
@@ -138,7 +145,7 @@ export default function RunView({ nodes, edges, config, flowName, onBack }) {
         setRun((r) => ({ agents: Object.fromEntries(Object.entries(r.agents).map(([k, v]) => [k, v.status === 'running' ? { ...v, status: 'done' } : v])), subs: r.subs }))
         patchReply((m) => ({ ...m, status: 'stopped' })); setRunning(false); break
     }
-  }, [names])
+  }, [names, outputIds])
 
   const send = () => {
     const input = text.trim()
@@ -193,7 +200,7 @@ export default function RunView({ nodes, edges, config, flowName, onBack }) {
             : <Reply key={i} msg={m} />)}
         </div>
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send() }}>
-          <textarea rows={1} placeholder="Message the flow…" value={text} disabled={running}
+          <textarea rows={1} placeholder={running ? 'Waiting for all agents to finish…' : 'Message the flow…'} value={text} disabled={running}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} />
           {running

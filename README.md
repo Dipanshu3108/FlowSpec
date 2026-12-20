@@ -59,7 +59,7 @@ Edit `master.py` to pick the config and the user input. It calls `libs.run(confi
 
 ### MCP servers
 
-Configs with `mcp` entries (`agent_v1.json`, `agent_v3.json`) need the servers running:
+Configs with `mcp` entries (`SampleFlows\agent_v1.json`, `SampleFlows\agent_v3.json`) need the servers running:
 
 ```text
 Linux / macOS
@@ -67,6 +67,13 @@ uvx mcp-proxy --port 3001 --named-server-config ./servers.json
 
 Windows PowerShell or Command Prompt
 uvx mcp-proxy --port 3001 --named-server-config .\servers.json
+```
+
+`servers.json` includes a local `youtube-transcript` server at `LocalMCPs\yt_transcript\server.py`.
+Install its requirements before starting the proxy:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r .\LocalMCPs\yt_transcript\requirements.txt
 ```
 
 ### Flow Studio (web UI)
@@ -109,10 +116,11 @@ Open http://127.0.0.1:8000. Node.js/npm is required for the first frontend build
 | `libs/config.py` | Loads JSON, upgrades the old format, substitutes `${VAR}`, validates |
 | `libs/models.py` | `FlowCfg` pydantic models and graph rules |
 | `libs/graph.py` | Builds the LangGraph `StateGraph` from the config |
+| `libs/skills.py` | Finds local and MCP skills, provides `load_skill` |
 | `libs/flow.py` | Streams a run, writes the transcript, returns results |
-| `agent_v1.json` | Three-agent chain |
-| `agent_v2.json` | Legacy format (per-agent `next`) with fan-out and merge |
-| `agent_v3.json` | Current format: fan-out, merge, reviewer loop capped at 3, sub-agent |
+| `SampleFlows\agent_v1.json` | Three-agent chain |
+| `SampleFlows\agent_v2.json` | Legacy format (per-agent `next`) with fan-out and merge |
+| `SampleFlows\agent_v3.json` | Current format: fan-out, merge, reviewer loop capped at 3, sub-agent |
 | `flow_template.json` | Starting point for a new flow |
 | `servers.json` | MCP servers for the proxy (not read by Python) |
 | `UI/` | Flow Studio: FastAPI backend and web frontend |
@@ -128,8 +136,38 @@ Open http://127.0.0.1:8000. Node.js/npm is required for the first frontend build
 
 Read [PLAN.md](PLAN.md) before changing the graph rules.
 
+## Skills
+
+A skill is a `SKILL.md` of instructions that an agent loads only when it needs them. List skill names on an agent or sub-agent:
+
+```json
+{ "id": "writer", "mcp": ["youtube"], "skills": ["house-style", "video-summary"] }
+```
+
+The agent sees each skill's name and description, and calls the `load_skill` tool to read the rest. A name is looked up in two places:
+
+- `LocalSkills/<name>/SKILL.md`, which starts with frontmatter that has a `description`:
+
+  ```markdown
+  ---
+  name: house-style
+  description: How to format and word a briefing.
+  ---
+  ...instructions...
+  ```
+
+- A resource `skill://<name>/SKILL.md` on one of the agent's `mcp` servers. In a FastMCP server:
+
+  ```python
+  @mcp.resource("skill://video-summary/SKILL.md", description="How to summarise a transcript.")
+  def video_summary() -> str:
+      return (Path(__file__).parent / "SKILL.md").read_text(encoding="utf-8")
+  ```
+
+Only `SKILL.md` is loaded; other files in a skill folder are not readable by the agent.
+
 ## Notes
 
-- `agent_v2.json` also needs `AGENT_A_API_KEY` to `AGENT_D_API_KEY` in `.env`.
+- `SampleFlows\agent_v2.json` also needs `AGENT_A_API_KEY` to `AGENT_D_API_KEY` in `.env`.
 - `libs/` does not load `.env` itself. Code that loads a config directly must call `load_dotenv` first.
 - `*.txt` is git-ignored (run transcripts), except `requirements.txt`.
