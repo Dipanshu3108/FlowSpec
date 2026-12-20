@@ -1,0 +1,85 @@
+{
+  "resources": {
+    "youtube-transcript": {
+      "url": "http://127.0.0.1:3001/servers/youtube-transcript/mcp",
+      "headers": {}
+    }
+  },
+  "defaults": {
+    "model": {
+      "model": "${MODEL_A_NAME}",
+      "api_base_url": "${MODEL_A_BASE}",
+      "api_key": "${MODEL_A_API}"
+    }
+  },
+  "flow": {
+    "max_steps": 25,
+    "entry": [
+      "video_summarizer",
+      "graph_builder"
+    ],
+    "output": [
+      "video_summarizer",
+      "graph_builder"
+    ]
+  },
+  "agents": [
+    {
+      "id": "video_summarizer",
+      "name": "Video Summarizer",
+      "instruction": "The user gives a YouTube URL. Call get_transcript once for it. Load the \"summarize\" skill and follow it. Then call the key_points_extractor sub-agent once, sending it only the URL. Reply with the summary followed by the sub-agent's key points. If there is no YouTube URL, reply exactly NO_TASK. If the transcript cannot be fetched, say so and do not invent content.",
+      "mcp": [
+        "youtube-transcript"
+      ],
+      "skills": [
+        "summarize"
+      ],
+      "input": "{user_input}",
+      "sub_agents": [
+        {
+          "id": "key_points_extractor",
+          "name": "Key Points Extractor",
+          "description": "Extracts key points from a YouTube video. Send it the video URL.",
+          "instruction": "Load the \"key-points\" skill and follow it. Fetch the transcript of the URL you are given with get_transcript. Return only the key points in the skill's format.",
+          "mcp": [
+            "youtube-transcript"
+          ],
+          "skills": [
+            "key-points"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "graph_builder",
+      "name": "Knowledge Graph Builder",
+      "instruction": "You build a knowledge graph only from data the user typed or pasted into the message: text, notes, facts or a description of things and how they relate. YouTube URLs and requests about a video belong to another agent: ignore them. A URL, a greeting or a request with no content of its own is not data. If the message contains no user-provided data suitable for knowledge-graph extraction, reply exactly NO_TASK, with nothing else, and do not load any skill. Otherwise load the \"knowledge-graph\" skill and follow it, using only the user's data.",
+      "skills": [
+        "knowledge-graph"
+      ],
+      "input": "{user_input}"
+    }
+  ],
+  "edges": [],
+  "ui": {
+    "name": "Chat Fan-out Flow",
+    "positions": {
+      "agent:video_summarizer": {
+        "x": 0,
+        "y": 0
+      },
+      "sub:key_points_extractor": {
+        "x": 0,
+        "y": 150
+      },
+      "mcp:youtube-transcript": {
+        "x": 0,
+        "y": 240
+      },
+      "agent:graph_builder": {
+        "x": 0,
+        "y": 360
+      }
+    }
+  }
+}
