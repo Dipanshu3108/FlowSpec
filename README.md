@@ -4,7 +4,7 @@ Describe a multi-agent workflow in a JSON file and run it as a [LangGraph](https
 
 ## Demo
 
-[demo-1.mp4](file:///d%3A/PROJECTS/CODE_PROJECTS/GenAI/FlowSpec/Demo/demo-1.mp4)
+[demo-1.mp4](Demo/demo-1.mp4)
 
 ## Setup
 
