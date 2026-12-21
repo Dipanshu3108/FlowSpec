@@ -12,7 +12,8 @@ class ModelCfg(BaseModel):
     model: str
     api_base_url: str
     api_key: str
-    reasoning_effort: Optional[str] = None
+    reasoning_effort: Optional[str] = None  # unused by the runtime
+    api: Optional[str] = None  # "chat" | "responses" | None (auto)
 
 
 class ResourceCfg(BaseModel):

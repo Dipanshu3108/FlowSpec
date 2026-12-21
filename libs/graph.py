@@ -50,14 +50,62 @@ def _text(content) -> str:
     return content
 
 
+def _needs_responses_api(exc: Exception) -> bool:
+    text = str(exc).lower()
+    return "/v1/responses" in text and "chat/completions" in text
+
+
 def _llm(model_cfg: ModelCfg):
+    """Chat model from url/key/name only. `api` in the model config pins "chat" or "responses";
+    unset, it starts on /v1/chat/completions and switches to /v1/responses if the provider
+    says the model needs it (the switch sticks for the rest of the run)."""
     from langchain_openai import ChatOpenAI
 
-    return ChatOpenAI(
+    class _Model(ChatOpenAI):
+        def _generate(self, *a, **kw):
+            try:
+                return super()._generate(*a, **kw)
+            except Exception as e:
+                if self.use_responses_api is not None or not _needs_responses_api(e):
+                    raise
+                self.use_responses_api = True
+                return super()._generate(*a, **kw)
+
+        async def _agenerate(self, *a, **kw):
+            try:
+                return await super()._agenerate(*a, **kw)
+            except Exception as e:
+                if self.use_responses_api is not None or not _needs_responses_api(e):
+                    raise
+                self.use_responses_api = True
+                return await super()._agenerate(*a, **kw)
+
+        def _stream(self, *a, **kw):
+            try:
+                yield from super()._stream(*a, **kw)
+            except Exception as e:
+                if self.use_responses_api is not None or not _needs_responses_api(e):
+                    raise
+                self.use_responses_api = True
+                yield from super()._stream(*a, **kw)
+
+        async def _astream(self, *a, **kw):
+            try:
+                async for c in super()._astream(*a, **kw):
+                    yield c
+            except Exception as e:
+                if self.use_responses_api is not None or not _needs_responses_api(e):
+                    raise
+                self.use_responses_api = True
+                async for c in super()._astream(*a, **kw):
+                    yield c
+
+    # reasoning_effort is deliberately not sent.
+    return _Model(
         model=model_cfg.model,
         base_url=model_cfg.api_base_url,
         api_key=model_cfg.api_key,
-        reasoning_effort=model_cfg.reasoning_effort,
+        use_responses_api={"chat": False, "responses": True}.get(model_cfg.api or ""),
     )
 
 

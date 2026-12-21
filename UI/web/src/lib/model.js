@@ -19,7 +19,7 @@ export function uniqueSlug(base, taken) {
   return id
 }
 
-export const defaultModel = () => ({ mode: 'default', slot: '', model: '', base: '', key: '', effort: '' })
+export const defaultModel = () => ({ mode: 'default', slot: '', model: '', base: '', key: '' })
 export const defaultSettings = () => ({ maxSteps: 25, model: { ...defaultModel(), mode: 'none' } })
 
 export const newAgent = (taken, position, kind = 'agent') => {
@@ -66,19 +66,17 @@ export function modelToCfg(m) {
           api_key: `\${MODEL_${m.slot}_API}`,
         }
       : { model: m.model, api_base_url: m.base, api_key: m.key }
-  if (m.effort) out.reasoning_effort = m.effort
   return out
 }
 
 export function cfgToModel(c, fallbackMode = 'default') {
   if (!c) return { ...defaultModel(), mode: fallbackMode }
   const parts = [c.model, c.api_base_url, c.api_key].map((v) => SLOT.exec(v || ''))
-  const effort = c.reasoning_effort || ''
   if (parts.every(Boolean) && new Set(parts.map((p) => p[1])).size === 1 &&
       parts[0][2] === 'NAME' && parts[1][2] === 'BASE' && parts[2][2] === 'API') {
-    return { ...defaultModel(), mode: 'slot', slot: parts[0][1], effort }
+    return { ...defaultModel(), mode: 'slot', slot: parts[0][1] }
   }
-  return { ...defaultModel(), mode: 'custom', model: c.model || '', base: c.api_base_url || '', key: c.api_key || '', effort }
+  return { ...defaultModel(), mode: 'custom', model: c.model || '', base: c.api_base_url || '', key: c.api_key || '' }
 }
 
 export const autoInput = (node, flowEdges, byId) => {

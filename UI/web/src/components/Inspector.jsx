@@ -1,7 +1,6 @@
 import { autoInput, ROUTE_NOTE } from '../lib/model.js'
 import { Field, Icon } from './ui.jsx'
 
-const EFFORTS = ['', 'none', 'minimal', 'low', 'medium', 'high']
 
 export function ModelPicker({ value, onChange, slots, defaultLabel }) {
   const set = (patch) => onChange({ ...value, ...patch })
@@ -31,11 +30,6 @@ export function ModelPicker({ value, onChange, slots, defaultLabel }) {
           <input placeholder="Base URL" value={value.base} onChange={(e) => set({ base: e.target.value })} />
           <input placeholder="API key or ${ENV_VAR}" value={value.key} onChange={(e) => set({ key: e.target.value })} />
         </>
-      )}
-      {value.mode !== 'default' && value.mode !== 'none' && (
-        <select value={value.effort} onChange={(e) => set({ effort: e.target.value })}>
-          {EFFORTS.map((e) => <option key={e} value={e}>{e ? `Reasoning: ${e}` : 'Reasoning: provider default'}</option>)}
-        </select>
       )}
       {value.mode === 'slot' && <p className="note">Saved as ${'{MODEL_' + value.slot + '_*}'} placeholders. No secret enters the JSON.</p>}
       {value.mode === 'custom' && /^[^$]/.test(value.key) && value.key && (

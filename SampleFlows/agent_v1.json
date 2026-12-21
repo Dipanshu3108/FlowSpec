@@ -29,8 +29,7 @@
       "model": {
         "model": "${MODEL_B_NAME}",
         "api_base_url": "${MODEL_B_BASE}",
-        "api_key": "${MODEL_B_API}",
-        "reasoning_effort": "none"
+        "api_key": "${MODEL_B_API}"
       },
       "mcp": ["memory"],
       "tools": null,
@@ -45,8 +44,7 @@
       "model": {
         "model": "${MODEL_C_NAME}",
         "api_base_url": "${MODEL_C_BASE}",
-        "api_key": "${MODEL_C_API}",
-        "reasoning_effort": "none"
+        "api_key": "${MODEL_C_API}"
       },
       "mcp": ["time"],
       "tools": null,
