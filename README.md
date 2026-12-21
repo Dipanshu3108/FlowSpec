@@ -2,6 +2,10 @@
 
 Describe a multi-agent workflow in a JSON file and run it as a [LangGraph](https://langchain-ai.github.io/langgraph/) graph. Each agent has its own model, instruction and MCP tools. The graph supports fan-out, merges, conditional routing, bounded loops and sub-agents.
 
+## Demo
+
+[demo-1.mp4](file:///d%3A/PROJECTS/CODE_PROJECTS/GenAI/FlowSpec/Demo/demo-1.mp4)
+
 ## Setup
 
 Python 3.12 is required. Run the commands from the repository root.
